@@ -21,7 +21,9 @@ Quick start:
     print(r.search("what colour is the sky?", k=2))
     # [("sky is blue", 0.81), ("grass is green", 0.12)]
 
-Status: alpha. Requires a running Ollama daemon (`ollama serve`).
+Requires a running Ollama daemon (`ollama serve`) for the default
+`OllamaEmbedder`. Tests use a deterministic hash embedder so the
+suite runs without Ollama installed.
 """
 from __future__ import annotations
 
@@ -29,4 +31,4 @@ from .embedder import OllamaEmbedder
 from .retriever import OllamaRetriever
 
 __all__ = ["OllamaEmbedder", "OllamaRetriever"]
-__version__ = "0.1.0a0"
+__version__ = "0.1.0"

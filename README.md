@@ -2,29 +2,25 @@
 
 Ollama-backed embedding + retrieval pipeline using [skeg](https://github.com/skegdb/skeg).
 Two helpers: `OllamaEmbedder` (thin embeddings wrapper) and
-`OllamaRetriever` (end-to-end embed + store + search).
-
-**Status: alpha, pre-release.** Not yet on PyPI. Designed as a
-two-files-of-code demo for "I have Ollama running, give me a vector DB
-that doesn't eat my LLM's RAM."
+`OllamaRetriever` (end-to-end embed + store + search). A
+two-files-of-code path to "I have Ollama running locally, give me a
+vector DB that does not eat my LLM's RAM."
 
 ## Install
 
 ```sh
-# 1. skeg-py (this monorepo)
-cd adapters/python && pip install -e .
-
-# 2. skeg-ollama
-cd ../ollama && pip install -e '.[test]'
-
-# 3. ollama-python (pulled in automatically by pip)
+pip install skeg-ollama
 ```
 
-You also need:
+Pulls in `skeg` (Python client) and `ollama` automatically. Server +
+daemon install is separate:
 
-- A running Ollama daemon: `ollama serve`
-- An embedding model pulled: `ollama pull nomic-embed-text`
-- A running skeg-server: `cargo run --release -p skeg-server -- --data-dir ./data`
+```sh
+brew tap skegdb/tap && brew install skeg   # skeg server
+ollama serve                               # Ollama daemon
+ollama pull nomic-embed-text               # embedding model
+skeg --data-dir ./data                     # the KV+vector backend
+```
 
 ## Usage
 

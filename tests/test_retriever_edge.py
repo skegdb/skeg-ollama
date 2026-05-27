@@ -331,3 +331,117 @@ def test_embed_is_stable_for_same_input() -> None:
     v1 = e.embed("constant")
     v2 = e.embed("constant")
     assert v1 == v2
+
+
+# ── delete + get_text + get_many ──────────────────────────────────────
+
+
+def test_delete_removes_text_and_vector(binary_server: dict) -> None:
+    r = _new_retriever(binary_server, "ollama-delete")
+    try:
+        ids = r.add(["one", "two", "three"])
+        assert r.delete(ids[1]) is True
+        assert r.get_text(ids[1]) is None
+        # The remaining two are still searchable.
+        hits = r.search("one", k=3)
+        retrieved_texts = {t for t, _ in hits}
+        assert "one" in retrieved_texts
+        assert "three" in retrieved_texts
+        assert "two" not in retrieved_texts
+    finally:
+        r.drop()
+        r.close()
+
+
+def test_delete_returns_false_for_unknown_id(binary_server: dict) -> None:
+    r = _new_retriever(binary_server, "ollama-delete-missing")
+    try:
+        r.add(["x"])
+        assert r.delete(999999) is False
+    finally:
+        r.drop()
+        r.close()
+
+
+def test_get_text_returns_stored_text(binary_server: dict) -> None:
+    r = _new_retriever(binary_server, "ollama-get-text")
+    try:
+        ids = r.add(["alpha", "bravo"])
+        assert r.get_text(ids[0]) == "alpha"
+        assert r.get_text(ids[1]) == "bravo"
+        assert r.get_text(999999) is None
+    finally:
+        r.drop()
+        r.close()
+
+
+def test_get_many_preserves_input_order(binary_server: dict) -> None:
+    r = _new_retriever(binary_server, "ollama-get-many")
+    try:
+        ids = r.add(["first", "second", "third"])
+        # Reorder + include one missing id.
+        got = r.get_many([ids[2], 999999, ids[0], ids[1]])
+        assert got == ["third", None, "first", "second"]
+    finally:
+        r.drop()
+        r.close()
+
+
+def test_get_many_empty_input_returns_empty(binary_server: dict) -> None:
+    r = _new_retriever(binary_server, "ollama-get-many-empty")
+    try:
+        # No add: index does not exist yet. get_many on empty input
+        # must NOT touch the server, so even an empty-then-drop path
+        # is safe.
+        assert r.get_many([]) == []
+    finally:
+        try:
+            r.drop()
+        except Exception:
+            pass
+        r.close()
+
+
+def test_add_empty_input_returns_empty(binary_server: dict) -> None:
+    r = _new_retriever(binary_server, "ollama-add-empty")
+    try:
+        assert r.add([]) == []
+        # Index was not created by an empty add; verify by checking
+        # that a subsequent add starts at id 1.
+        ids = r.add(["first"])
+        assert ids == [1]
+    finally:
+        r.drop()
+        r.close()
+
+
+# ── validation ───────────────────────────────────────────────────────
+
+
+def test_constructor_rejects_empty_index_name(binary_server: dict) -> None:
+    with pytest.raises(ValueError, match="index_name"):
+        OllamaRetriever(
+            skeg_addr=(binary_server["host"], binary_server["port"]),
+            index_name="",
+            embedder=_HashEmbedder(dim=16),
+        )
+
+
+def test_constructor_rejects_bad_kind(binary_server: dict) -> None:
+    with pytest.raises(ValueError, match="kind="):
+        OllamaRetriever(
+            skeg_addr=(binary_server["host"], binary_server["port"]),
+            index_name="x",
+            embedder=_HashEmbedder(dim=16),
+            kind="weird",
+        )
+
+
+def test_constructor_rejects_bad_backend(binary_server: dict) -> None:
+    with pytest.raises(ValueError, match="backend="):
+        OllamaRetriever(
+            skeg_addr=(binary_server["host"], binary_server["port"]),
+            index_name="x",
+            embedder=_HashEmbedder(dim=16),
+            backend="weird",
+        )
