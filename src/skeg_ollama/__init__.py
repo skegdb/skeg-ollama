@@ -13,7 +13,7 @@ Quick start:
 
     from skeg_ollama import OllamaRetriever
     r = OllamaRetriever(
-        skeg_addr=("127.0.0.1", 7379),
+        skeg_addr=("127.0.0.1", 6379),
         index_name="notes",
         ollama_model="nomic-embed-text",
     )

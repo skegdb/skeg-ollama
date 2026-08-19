@@ -33,10 +33,14 @@ def _wait_tcp(port: int, timeout: float = 30) -> bool:
 
 
 @pytest.fixture(scope="session")
-def binary_server() -> dict:
-    skeg = os.environ.get("SKEG_BIN") or str(DEFAULT_SKEG)
-    if not Path(skeg).exists():
-        pytest.skip(f"skeg binary not found at {skeg}")
+def resp_server() -> dict:
+    """A live skeg-resp3, the protocol the retriever speaks."""
+    skeg = os.environ.get("SKEG_RESP3_BIN")
+    if not skeg or not Path(skeg).exists():
+        pytest.skip(
+            "set SKEG_RESP3_BIN to a skeg-resp3 binary "
+            "(cargo build --release --bin skeg-resp3, in a skeg checkout)"
+        )
     data_dir = Path(tempfile.mkdtemp(prefix="skeg-ollama-"))
     port = _free_port()
     proc = subprocess.Popen(

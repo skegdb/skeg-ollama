@@ -6,6 +6,10 @@ Two helpers: `OllamaEmbedder` (thin embeddings wrapper) and
 two-files-of-code path to "I have Ollama running locally, give me a
 vector DB that does not eat my LLM's RAM."
 
+Talks to skeg over **RESP3** (`skeg-resp3`, port 6379). That is where the
+TurboQuant tiers live: the native binary protocol cannot name them,
+because its kind byte 3 means PQ.
+
 ## Install
 
 ```sh
@@ -19,7 +23,7 @@ daemon install is separate:
 brew tap skegdb/tap && brew install skeg   # skeg server
 ollama serve                               # Ollama daemon
 ollama pull nomic-embed-text               # embedding model
-skeg --data-dir ./data                     # the KV+vector backend
+skeg-resp3 --data-dir ./data               # the KV+vector backend (RESP3)
 ```
 
 ## Usage
@@ -28,9 +32,10 @@ skeg --data-dir ./data                     # the KV+vector backend
 from skeg_ollama import OllamaRetriever
 
 with OllamaRetriever(
-    skeg_addr=("127.0.0.1", 7379),
+    skeg_addr=("127.0.0.1", 6379),
     index_name="my-notes",
     ollama_model="nomic-embed-text",
+    # kind defaults to "tq2"; see the tier table below
 ) as r:
     r.add([
         "the sky is blue",
@@ -48,6 +53,20 @@ Output (roughly):
   0.124  grass is green
 ```
 
+## Quantisation tier (`kind`)
+
+| `kind` | What it is | When |
+| --- | --- | --- |
+| `tq2` | TurboQuant, 2 bits/dim. **The default.** | Start here. Near-f32 recall at a fraction of the RAM |
+| `tq1` | TurboQuant, 1 bit/dim | Tightest memory budget, some recall given up |
+| `tq4` | TurboQuant, 4 bits/dim | When tq2 measurably loses recall on your data |
+| `int8` | 8-bit integer | Previous default; kept for existing indexes |
+| `f32` | No quantisation | Exact scores, largest footprint |
+| `binary` | 1-bit sign | Hamming distance, specialised use |
+
+The tier is fixed when the index is created. Changing it means creating
+a new index and re-indexing.
+
 ## Persistence
 
 The retriever's vec_id counter is persisted under the skeg KV side at
@@ -64,7 +83,8 @@ monotonic. The VINDEX itself is persisted via skeg's normal disk path
 
 ## Test-suite safety
 
-The pytest suite spawns its own skeg-server fixture. Tests create
+The pytest suite spawns its own `skeg-resp3` fixture; set
+`SKEG_RESP3_BIN` to the binary, or the tests skip. Tests create
 VINDEX entries with names like `ollama-test`, `ollama-batch-...`,
 `ollama-empty` etc., and drop them at the end. The counter key
 `next-id:<index_name>` is left as forensic data after each test

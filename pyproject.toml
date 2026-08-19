@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skeg-ollama"
-version = "0.1.0"
+version = "0.2.0"
 description = "Ollama-based embedding + retrieval pipeline backed by skeg."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,7 +24,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "skeg>=0.1.0,<0.2",
+    "skeg>=0.2,<0.3",
     "ollama>=0.3",
 ]
 

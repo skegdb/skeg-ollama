@@ -50,8 +50,8 @@ def _new_retriever(server: dict, index: str,
 # ── batch + ordering ─────────────────────────────────────────────────
 
 
-def test_add_batch_returns_consecutive_ids(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-batch-consecutive")
+def test_add_batch_returns_consecutive_ids(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-batch-consecutive")
     try:
         ids = r.add([f"text-{i}" for i in range(32)])
         assert ids == list(range(1, 33))
@@ -60,8 +60,8 @@ def test_add_batch_returns_consecutive_ids(binary_server: dict) -> None:
         r.close()
 
 
-def test_add_in_two_calls_continues_counter(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-two-batches")
+def test_add_in_two_calls_continues_counter(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-two-batches")
     try:
         first = r.add(["a", "b", "c"])
         second = r.add(["d", "e"])
@@ -72,9 +72,9 @@ def test_add_in_two_calls_continues_counter(binary_server: dict) -> None:
         r.close()
 
 
-def test_search_returns_self_first_for_exact_match(binary_server: dict
+def test_search_returns_self_first_for_exact_match(resp_server: dict
                                                     ) -> None:
-    r = _new_retriever(binary_server, "ollama-exact-match")
+    r = _new_retriever(resp_server, "ollama-exact-match")
     try:
         r.add(["alpha", "beta", "gamma", "delta"])
         hits = r.search("alpha", k=4)
@@ -85,8 +85,8 @@ def test_search_returns_self_first_for_exact_match(binary_server: dict
         r.close()
 
 
-def test_search_results_are_score_ordered(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-ordering")
+def test_search_results_are_score_ordered(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-ordering")
     try:
         r.add(["one", "two", "three", "four", "five"])
         hits = r.search("three", k=5)
@@ -99,9 +99,9 @@ def test_search_results_are_score_ordered(binary_server: dict) -> None:
         r.close()
 
 
-def test_search_k_exceeds_corpus_returns_corpus_size(binary_server: dict
+def test_search_k_exceeds_corpus_returns_corpus_size(resp_server: dict
                                                       ) -> None:
-    r = _new_retriever(binary_server, "ollama-k-overflow")
+    r = _new_retriever(resp_server, "ollama-k-overflow")
     try:
         r.add(["only-one"])
         hits = r.search("query", k=10)
@@ -111,8 +111,8 @@ def test_search_k_exceeds_corpus_returns_corpus_size(binary_server: dict
         r.close()
 
 
-def test_search_on_empty_index_returns_empty(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-empty")
+def test_search_on_empty_index_returns_empty(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-empty")
     try:
         # Drop the implicit VINDEX recreation - need to ensure_index first
         # so the index actually exists before search.
@@ -130,12 +130,12 @@ def test_search_on_empty_index_returns_empty(binary_server: dict) -> None:
 # ── persistence / counter ────────────────────────────────────────────
 
 
-def test_counter_persists_across_close(binary_server: dict) -> None:
+def test_counter_persists_across_close(resp_server: dict) -> None:
     name = "ollama-counter-persist"
-    r1 = _new_retriever(binary_server, name)
+    r1 = _new_retriever(resp_server, name)
     r1.add(["x", "y", "z"])
     r1.close()
-    r2 = _new_retriever(binary_server, name)
+    r2 = _new_retriever(resp_server, name)
     try:
         new_ids = r2.add(["w"])
         assert new_ids == [4]
@@ -144,17 +144,17 @@ def test_counter_persists_across_close(binary_server: dict) -> None:
         r2.close()
 
 
-def test_counter_persists_across_many_cycles(binary_server: dict) -> None:
+def test_counter_persists_across_many_cycles(resp_server: dict) -> None:
     name = "ollama-counter-cycles"
     expected = 1
     for _ in range(5):
-        r = _new_retriever(binary_server, name)
+        r = _new_retriever(resp_server, name)
         ids = r.add(["c"])
         assert ids == [expected]
         expected += 1
         r.close()
     # Cleanup with a final retriever.
-    final = _new_retriever(binary_server, name)
+    final = _new_retriever(resp_server, name)
     final.drop()
     final.close()
 
@@ -162,9 +162,9 @@ def test_counter_persists_across_many_cycles(binary_server: dict) -> None:
 # ── multi-index isolation ────────────────────────────────────────────
 
 
-def test_two_indexes_have_independent_counters(binary_server: dict) -> None:
-    a = _new_retriever(binary_server, "ollama-a")
-    b = _new_retriever(binary_server, "ollama-b")
+def test_two_indexes_have_independent_counters(resp_server: dict) -> None:
+    a = _new_retriever(resp_server, "ollama-a")
+    b = _new_retriever(resp_server, "ollama-b")
     try:
         a.add(["a1", "a2"])
         b.add(["b1"])
@@ -180,10 +180,10 @@ def test_two_indexes_have_independent_counters(binary_server: dict) -> None:
         b.close()
 
 
-def test_two_indexes_have_independent_search_results(binary_server: dict
+def test_two_indexes_have_independent_search_results(resp_server: dict
                                                       ) -> None:
-    a = _new_retriever(binary_server, "ollama-isol-a")
-    b = _new_retriever(binary_server, "ollama-isol-b")
+    a = _new_retriever(resp_server, "ollama-isol-a")
+    b = _new_retriever(resp_server, "ollama-isol-b")
     try:
         a.add(["from-a-1", "from-a-2"])
         b.add(["from-b-1", "from-b-2"])
@@ -203,10 +203,10 @@ def test_two_indexes_have_independent_search_results(binary_server: dict
 # ── drop + recreate ─────────────────────────────────────────────────
 
 
-def test_drop_then_recreate_with_same_name_starts_fresh(binary_server: dict
+def test_drop_then_recreate_with_same_name_starts_fresh(resp_server: dict
                                                          ) -> None:
     name = "ollama-drop-recreate"
-    r1 = _new_retriever(binary_server, name)
+    r1 = _new_retriever(resp_server, name)
     r1.add(["one", "two"])
     r1.drop()
     r1.close()
@@ -215,7 +215,7 @@ def test_drop_then_recreate_with_same_name_starts_fresh(binary_server: dict
     # next-id:<name> survives the VINDEX drop (it's a separate KV key),
     # so the counter is NOT reset. This is the documented behaviour:
     # drop() removes the vectors, but historical counter is forensic.
-    r2 = _new_retriever(binary_server, name)
+    r2 = _new_retriever(resp_server, name)
     try:
         new_ids = r2.add(["fresh"])
         # Counter advances from where r1 left off.
@@ -228,8 +228,8 @@ def test_drop_then_recreate_with_same_name_starts_fresh(binary_server: dict
 # ── unicode + payload ──────────────────────────────────────────────
 
 
-def test_add_unicode_texts(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-unicode")
+def test_add_unicode_texts(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-unicode")
     try:
         ids = r.add(["caffè", "città", "università", "里"])
         assert len(ids) == 4
@@ -240,10 +240,10 @@ def test_add_unicode_texts(binary_server: dict) -> None:
         r.close()
 
 
-def test_long_text_roundtrip(binary_server: dict) -> None:
+def test_long_text_roundtrip(resp_server: dict) -> None:
     # 4 KiB string in a single document.
     long = "skeg " * 800
-    r = _new_retriever(binary_server, "ollama-long")
+    r = _new_retriever(resp_server, "ollama-long")
     try:
         r.add([long, "short"])
         hits = r.search(long, k=1)
@@ -256,9 +256,9 @@ def test_long_text_roundtrip(binary_server: dict) -> None:
 # ── context manager ────────────────────────────────────────────────
 
 
-def test_context_manager_closes_client(binary_server: dict) -> None:
+def test_context_manager_closes_client(resp_server: dict) -> None:
     name = "ollama-ctx-mgr"
-    with _new_retriever(binary_server, name) as r:
+    with _new_retriever(resp_server, name) as r:
         r.add(["x"])
         assert r.search("x", k=1)[0][0] == "x"
     # After exit, calling search would raise NotConnected; we don't
@@ -269,7 +269,7 @@ def test_context_manager_closes_client(binary_server: dict) -> None:
 # ── dim drift detection ────────────────────────────────────────────
 
 
-def test_dim_drift_raises_on_second_embed(binary_server: dict) -> None:
+def test_dim_drift_raises_on_second_embed(resp_server: dict) -> None:
     """If the embedder ever returns a vector of unexpected length the
     embedder itself raises RuntimeError. We surface that through the
     retriever as a clean exception (not a corrupt VSET)."""
@@ -294,7 +294,7 @@ def test_dim_drift_raises_on_second_embed(binary_server: dict) -> None:
             return [self.embed(t) for t in texts]
 
     r = OllamaRetriever(
-        skeg_addr=(binary_server["host"], binary_server["port"]),
+        skeg_addr=(resp_server["host"], resp_server["port"]),
         index_name="ollama-drift",
         embedder=_DriftingEmbedder(),
         kind="f32", backend="flat",
@@ -318,7 +318,7 @@ def test_dim_drift_raises_on_second_embed(binary_server: dict) -> None:
 # ── embedder protocol ──────────────────────────────────────────────
 
 
-def test_embed_many_returns_same_length_as_input(binary_server: dict) -> None:
+def test_embed_many_returns_same_length_as_input(resp_server: dict) -> None:
     e = _HashEmbedder(dim=8)
     out = e.embed_many(["a", "b", "c"])
     assert len(out) == 3
@@ -336,8 +336,8 @@ def test_embed_is_stable_for_same_input() -> None:
 # ── delete + get_text + get_many ──────────────────────────────────────
 
 
-def test_delete_removes_text_and_vector(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-delete")
+def test_delete_removes_text_and_vector(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-delete")
     try:
         ids = r.add(["one", "two", "three"])
         assert r.delete(ids[1]) is True
@@ -353,8 +353,8 @@ def test_delete_removes_text_and_vector(binary_server: dict) -> None:
         r.close()
 
 
-def test_delete_returns_false_for_unknown_id(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-delete-missing")
+def test_delete_returns_false_for_unknown_id(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-delete-missing")
     try:
         r.add(["x"])
         assert r.delete(999999) is False
@@ -363,8 +363,8 @@ def test_delete_returns_false_for_unknown_id(binary_server: dict) -> None:
         r.close()
 
 
-def test_get_text_returns_stored_text(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-get-text")
+def test_get_text_returns_stored_text(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-get-text")
     try:
         ids = r.add(["alpha", "bravo"])
         assert r.get_text(ids[0]) == "alpha"
@@ -375,8 +375,8 @@ def test_get_text_returns_stored_text(binary_server: dict) -> None:
         r.close()
 
 
-def test_get_many_preserves_input_order(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-get-many")
+def test_get_many_preserves_input_order(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-get-many")
     try:
         ids = r.add(["first", "second", "third"])
         # Reorder + include one missing id.
@@ -387,8 +387,8 @@ def test_get_many_preserves_input_order(binary_server: dict) -> None:
         r.close()
 
 
-def test_get_many_empty_input_returns_empty(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-get-many-empty")
+def test_get_many_empty_input_returns_empty(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-get-many-empty")
     try:
         # No add: index does not exist yet. get_many on empty input
         # must NOT touch the server, so even an empty-then-drop path
@@ -402,8 +402,8 @@ def test_get_many_empty_input_returns_empty(binary_server: dict) -> None:
         r.close()
 
 
-def test_add_empty_input_returns_empty(binary_server: dict) -> None:
-    r = _new_retriever(binary_server, "ollama-add-empty")
+def test_add_empty_input_returns_empty(resp_server: dict) -> None:
+    r = _new_retriever(resp_server, "ollama-add-empty")
     try:
         assert r.add([]) == []
         # Index was not created by an empty add; verify by checking
@@ -418,29 +418,29 @@ def test_add_empty_input_returns_empty(binary_server: dict) -> None:
 # ── validation ───────────────────────────────────────────────────────
 
 
-def test_constructor_rejects_empty_index_name(binary_server: dict) -> None:
+def test_constructor_rejects_empty_index_name(resp_server: dict) -> None:
     with pytest.raises(ValueError, match="index_name"):
         OllamaRetriever(
-            skeg_addr=(binary_server["host"], binary_server["port"]),
+            skeg_addr=(resp_server["host"], resp_server["port"]),
             index_name="",
             embedder=_HashEmbedder(dim=16),
         )
 
 
-def test_constructor_rejects_bad_kind(binary_server: dict) -> None:
+def test_constructor_rejects_bad_kind(resp_server: dict) -> None:
     with pytest.raises(ValueError, match="kind="):
         OllamaRetriever(
-            skeg_addr=(binary_server["host"], binary_server["port"]),
+            skeg_addr=(resp_server["host"], resp_server["port"]),
             index_name="x",
             embedder=_HashEmbedder(dim=16),
             kind="weird",
         )
 
 
-def test_constructor_rejects_bad_backend(binary_server: dict) -> None:
+def test_constructor_rejects_bad_backend(resp_server: dict) -> None:
     with pytest.raises(ValueError, match="backend="):
         OllamaRetriever(
-            skeg_addr=(binary_server["host"], binary_server["port"]),
+            skeg_addr=(resp_server["host"], resp_server["port"]),
             index_name="x",
             embedder=_HashEmbedder(dim=16),
             backend="weird",

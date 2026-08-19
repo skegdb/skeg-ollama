@@ -38,9 +38,9 @@ class _HashEmbedder(Embedder):
 
 
 @pytest.fixture
-def retriever(binary_server: dict) -> OllamaRetriever:
+def retriever(resp_server: dict) -> OllamaRetriever:
     r = OllamaRetriever(
-        skeg_addr=(binary_server["host"], binary_server["port"]),
+        skeg_addr=(resp_server["host"], resp_server["port"]),
         index_name="ollama-test",
         embedder=_HashEmbedder(dim=16),
         kind="f32",
@@ -76,11 +76,11 @@ def test_search_returns_k_items(retriever: OllamaRetriever) -> None:
         assert a[1] >= b[1] - 1e-6
 
 
-def test_counter_survives_close_and_reopen(binary_server: dict) -> None:
+def test_counter_survives_close_and_reopen(resp_server: dict) -> None:
     embedder = _HashEmbedder(dim=16)
     # First retriever inserts 2 texts.
     r1 = OllamaRetriever(
-        skeg_addr=(binary_server["host"], binary_server["port"]),
+        skeg_addr=(resp_server["host"], resp_server["port"]),
         index_name="ollama-persist",
         embedder=embedder,
         kind="f32",
@@ -90,7 +90,7 @@ def test_counter_survives_close_and_reopen(binary_server: dict) -> None:
     r1.close()
     # A fresh retriever pointed at the same index should pick up at id=3.
     r2 = OllamaRetriever(
-        skeg_addr=(binary_server["host"], binary_server["port"]),
+        skeg_addr=(resp_server["host"], resp_server["port"]),
         index_name="ollama-persist",
         embedder=embedder,
         kind="f32",
@@ -100,3 +100,45 @@ def test_counter_survives_close_and_reopen(binary_server: dict) -> None:
     assert new_ids == [3]
     r2.drop()
     r2.close()
+
+
+@pytest.mark.parametrize("kind", ["tq1", "tq2", "tq4"])
+def test_turboquant_tiers_round_trip(resp_server: dict, kind: str) -> None:
+    """The TurboQuant tiers are why the retriever speaks RESP3: native v1
+    cannot name them, because its kind byte 3 means PQ."""
+    r = OllamaRetriever(
+        skeg_addr=(resp_server["host"], resp_server["port"]),
+        index_name=f"ollama-tq-{kind}",
+        embedder=_HashEmbedder(dim=16),
+        kind=kind,
+        backend="disk",
+    )
+    try:
+        r.add(["alpha", "beta", "gamma"])
+        hits = r.search("alpha", k=2)
+        assert hits, f"{kind}: search returned nothing"
+        assert hits[0][0] == "alpha", f"{kind}: exact match is not the top hit"
+    finally:
+        try:
+            r.drop()
+        finally:
+            r.close()
+
+
+def test_default_kind_is_tq2(resp_server: dict) -> None:
+    """Omitting `kind` takes the server's default tier rather than int8."""
+    r = OllamaRetriever(
+        skeg_addr=(resp_server["host"], resp_server["port"]),
+        index_name="ollama-default-kind",
+        embedder=_HashEmbedder(dim=16),
+        backend="flat",
+    )
+    try:
+        r.add(["alpha"])  # forces index creation
+        row = next(x for x in r.client.vindex_list() if x["name"] == r.index_name)
+        assert row["kind"] == "tq2"
+    finally:
+        try:
+            r.drop()
+        finally:
+            r.close()

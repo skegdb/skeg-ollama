@@ -24,7 +24,7 @@ the wiring against a live Ollama daemon.
 concurrent calls from multiple threads produce non-overlapping id
 ranges. `search()`, `delete()`, and `get_text()` are also lock-protected
 to prevent torn reads against the underlying single-connection
-`BinaryClient`. Cross-process / multi-retriever concurrency on the same
+`RespClient`. Cross-process / multi-retriever concurrency on the same
 VINDEX is NOT safe: two retrievers seeded from the same persisted
 counter will collide. Use distinct `index_name` per writer.
 
@@ -42,14 +42,17 @@ import struct
 import threading
 from typing import Iterable, Sequence
 
-from skeg import BinaryClient
+from skeg import RespClient
 from skeg.errors import ServerError
 
 from .embedder import Embedder, OllamaEmbedder
 
 # Whitelisted VINDEX configuration. The server validates too; checking
 # client-side gives a fast, clear error.
-_ALLOWED_KINDS = frozenset({"f32", "int8", "binary"})
+_ALLOWED_KINDS = frozenset({"f32", "int8", "binary", "tq1", "tq2", "tq4"})
+#: Taken when the caller does not name a kind. Matches the server's own
+#: default: recall close to f32 at a fraction of the RAM.
+DEFAULT_KIND = "tq2"
 _ALLOWED_BACKENDS = frozenset({"flat", "disk", "disk_vamana"})
 
 # Counter key prefix; per-index so two retrievers on the same server
@@ -77,7 +80,7 @@ class OllamaRetriever:
 
     Resource ownership
 
-    - The retriever owns its `BinaryClient`. Close it via `.close()` or
+    - The retriever owns its `RespClient`. Close it via `.close()` or
       use the context manager protocol.
     - The retriever owns the named VINDEX in skeg. `drop()` removes
       the VINDEX (the counter key is preserved for forensics).
@@ -88,11 +91,11 @@ class OllamaRetriever:
 
     def __init__(
         self,
-        skeg_addr: tuple[str, int] = ("127.0.0.1", 7379),
+        skeg_addr: tuple[str, int] = ("127.0.0.1", 6379),
         index_name: str = "ollama-notes",
         ollama_model: str = "nomic-embed-text",
         embedder: Embedder | None = None,
-        kind: str = "int8",
+        kind: str = DEFAULT_KIND,
         backend: str = "flat",
     ) -> None:
         if not index_name:
@@ -110,7 +113,7 @@ class OllamaRetriever:
         self._lock = threading.Lock()
         self._next_id: int | None = None
 
-        client = BinaryClient.connect(*skeg_addr)
+        client = RespClient.connect(*skeg_addr)
         try:
             self.embedder: Embedder = embedder or OllamaEmbedder(model=ollama_model)
         except BaseException:
@@ -127,7 +130,7 @@ class OllamaRetriever:
         self.close()
 
     def close(self) -> None:
-        """Idempotent close of the underlying `BinaryClient`."""
+        """Idempotent close of the underlying `RespClient`."""
         self.client.close()
 
     # ── private ──────────────────────────────────────────────────────
@@ -219,7 +222,9 @@ class OllamaRetriever:
         """
         self._ensure_index()
         with self._lock:
-            existed = self.client.vdel(self.index_name, vec_id)
+            # RESP3 VDEL answers with a count (0 or 1) because the wire type
+            # is an integer; this method promises a bool.
+            existed = bool(self.client.vdel(self.index_name, vec_id))
             self.client.delete(_doc_key(self.index_name, vec_id))
         return existed
 
