@@ -4,6 +4,7 @@ Exercises drop+recreate, dim drift detection, multi-index isolation,
 batch behaviour, search semantics on partial corpus, and counter
 persistence across crashes (simulated via close+reopen).
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -36,8 +37,7 @@ class _HashEmbedder(Embedder):
         return [self.embed(t) for t in texts]
 
 
-def _new_retriever(server: dict, index: str,
-                    dim: int = 16) -> OllamaRetriever:
+def _new_retriever(server: dict, index: str, dim: int = 16) -> OllamaRetriever:
     return OllamaRetriever(
         skeg_addr=(server["host"], server["port"]),
         index_name=index,
@@ -72,8 +72,7 @@ def test_add_in_two_calls_continues_counter(resp_server: dict) -> None:
         r.close()
 
 
-def test_search_returns_self_first_for_exact_match(resp_server: dict
-                                                    ) -> None:
+def test_search_returns_self_first_for_exact_match(resp_server: dict) -> None:
     r = _new_retriever(resp_server, "ollama-exact-match")
     try:
         r.add(["alpha", "beta", "gamma", "delta"])
@@ -99,8 +98,7 @@ def test_search_results_are_score_ordered(resp_server: dict) -> None:
         r.close()
 
 
-def test_search_k_exceeds_corpus_returns_corpus_size(resp_server: dict
-                                                      ) -> None:
+def test_search_k_exceeds_corpus_returns_corpus_size(resp_server: dict) -> None:
     r = _new_retriever(resp_server, "ollama-k-overflow")
     try:
         r.add(["only-one"])
@@ -180,8 +178,7 @@ def test_two_indexes_have_independent_counters(resp_server: dict) -> None:
         b.close()
 
 
-def test_two_indexes_have_independent_search_results(resp_server: dict
-                                                      ) -> None:
+def test_two_indexes_have_independent_search_results(resp_server: dict) -> None:
     a = _new_retriever(resp_server, "ollama-isol-a")
     b = _new_retriever(resp_server, "ollama-isol-b")
     try:
@@ -203,8 +200,7 @@ def test_two_indexes_have_independent_search_results(resp_server: dict
 # ── drop + recreate ─────────────────────────────────────────────────
 
 
-def test_drop_then_recreate_with_same_name_starts_fresh(resp_server: dict
-                                                         ) -> None:
+def test_drop_then_recreate_with_same_name_starts_fresh(resp_server: dict) -> None:
     name = "ollama-drop-recreate"
     r1 = _new_retriever(resp_server, name)
     r1.add(["one", "two"])
@@ -297,7 +293,8 @@ def test_dim_drift_raises_on_second_embed(resp_server: dict) -> None:
         skeg_addr=(resp_server["host"], resp_server["port"]),
         index_name="ollama-drift",
         embedder=_DriftingEmbedder(),
-        kind="f32", backend="flat",
+        kind="f32",
+        backend="flat",
     )
     try:
         # The first add succeeds because the embedder's `dim` probe

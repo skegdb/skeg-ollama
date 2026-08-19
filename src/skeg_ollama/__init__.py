@@ -25,6 +25,7 @@ Requires a running Ollama daemon (`ollama serve`) for the default
 `OllamaEmbedder`. Tests use a deterministic hash embedder so the
 suite runs without Ollama installed.
 """
+
 from __future__ import annotations
 
 from .embedder import OllamaEmbedder

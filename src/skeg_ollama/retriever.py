@@ -36,6 +36,7 @@ VINDEX with no KV-side text, which `search()` then skips silently. For
 bulk inserts of large corpora prefer building the index offline with
 `skeg-cli build`.
 """
+
 from __future__ import annotations
 
 import struct
@@ -103,9 +104,7 @@ class OllamaRetriever:
         if kind not in _ALLOWED_KINDS:
             raise ValueError(f"kind={kind!r} not in {sorted(_ALLOWED_KINDS)}")
         if backend not in _ALLOWED_BACKENDS:
-            raise ValueError(
-                f"backend={backend!r} not in {sorted(_ALLOWED_BACKENDS)}"
-            )
+            raise ValueError(f"backend={backend!r} not in {sorted(_ALLOWED_BACKENDS)}")
 
         self.index_name = index_name
         self._kind = kind
@@ -182,9 +181,7 @@ class OllamaRetriever:
                 vec_id = self._next_id
                 self._next_id += 1
                 self.client.vset(self.index_name, vec_id, vec)
-                self.client.set(
-                    _doc_key(self.index_name, vec_id), text.encode("utf-8")
-                )
+                self.client.set(_doc_key(self.index_name, vec_id), text.encode("utf-8"))
                 ids.append(vec_id)
             self.client.set(
                 _counter_key(self.index_name),

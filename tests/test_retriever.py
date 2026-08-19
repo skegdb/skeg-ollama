@@ -4,6 +4,7 @@ We don't talk to a real Ollama daemon here. The mock implements the
 Embedder protocol with a tiny hash-based vector that produces stable,
 distinguishable outputs - enough to verify the wiring end-to-end.
 """
+
 from __future__ import annotations
 
 import hashlib

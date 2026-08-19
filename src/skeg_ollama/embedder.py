@@ -4,6 +4,7 @@ Centralises the "give me a vector for this string" call. Kept as its
 own class so callers can swap in a mock for tests without touching the
 Ollama daemon.
 """
+
 from __future__ import annotations
 
 from typing import Iterable, Protocol
@@ -32,8 +33,9 @@ class OllamaEmbedder:
     the returned vector length.
     """
 
-    def __init__(self, model: str = "nomic-embed-text", host: str | None = None
-                 ) -> None:
+    def __init__(
+        self, model: str = "nomic-embed-text", host: str | None = None
+    ) -> None:
         self.model = model
         self._dim: int | None = None
         self._client = self._make_client(host)
@@ -41,6 +43,7 @@ class OllamaEmbedder:
     @staticmethod
     def _make_client(host: str | None):
         import ollama
+
         if host is None:
             return ollama
         return ollama.Client(host=host)
