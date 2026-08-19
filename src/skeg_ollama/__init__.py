@@ -31,4 +31,4 @@ from .embedder import OllamaEmbedder
 from .retriever import OllamaRetriever
 
 __all__ = ["OllamaEmbedder", "OllamaRetriever"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
