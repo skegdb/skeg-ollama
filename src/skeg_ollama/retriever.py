@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import struct
 import threading
+from inspect import signature
 from typing import Iterable, Sequence
 
 from skeg import RespClient
@@ -97,7 +98,7 @@ class OllamaRetriever:
         ollama_model: str = "nomic-embed-text",
         embedder: Embedder | None = None,
         kind: str = DEFAULT_KIND,
-        backend: str = "flat",
+        backend: str = "disk",
     ) -> None:
         if not index_name:
             raise ValueError("index_name must not be empty")
@@ -144,9 +145,20 @@ class OllamaRetriever:
             if self._next_id is not None:  # double-checked
                 return
             dim = self.embedder.dim
+            create = self.client.vindex_create
+            options = (
+                {"persistence": "ephemeral"}
+                if self._backend == "flat"
+                and "persistence" in signature(create).parameters
+                else {}
+            )
             try:
-                self.client.vindex_create(
-                    self.index_name, dim, kind=self._kind, backend=self._backend
+                create(
+                    self.index_name,
+                    dim,
+                    kind=self._kind,
+                    backend=self._backend,
+                    **options,
                 )
             except ServerError as e:
                 # Treat "already exists" as success; the index is
