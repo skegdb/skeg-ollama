@@ -59,6 +59,21 @@ def test_add_returns_monotonic_ids(retriever: OllamaRetriever) -> None:
     assert ids == [1, 2, 3]
 
 
+def test_default_creates_a_durable_index(resp_server: dict) -> None:
+    with OllamaRetriever(
+        skeg_addr=(resp_server["host"], resp_server["port"]),
+        index_name="ollama-default-disk",
+        embedder=_HashEmbedder(),
+    ) as retriever:
+        retriever.add(["alpha"])
+        entry = next(
+            row
+            for row in retriever.client.vindex_list()
+            if row["name"] == retriever.index_name
+        )
+        assert entry["backend"] == "disk"
+
+
 def test_search_self_returns_top_hit(retriever: OllamaRetriever) -> None:
     retriever.add(["sky is blue", "grass is green", "cat is fluffy"])
     hits = retriever.search("sky is blue", k=1)
